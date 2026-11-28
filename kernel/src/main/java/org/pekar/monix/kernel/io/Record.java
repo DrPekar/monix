@@ -11,21 +11,24 @@ public class Record
     private final ByteBuffer bytes;
     private static final int INT_SIZE = Integer.SIZE / 8;
 
-    public Record(int id, byte[] data, int dataSize)
+    public Record(int id, byte[] data)
     {
-        if (dataSize <= 0)
+        if (data == null || data.length == 0)
         {
-            throw new IllegalArgumentException("Data size cannot be <= 0");
+            throw new IllegalArgumentException("Data cannot be null or empty");
         }
 
-        int headerCapacity = INT_SIZE * 2;
+        int headerCapacity = INT_SIZE * 3;
         this.id = id;
-        this.dataSize = dataSize;
+        this.dataSize = data.length;
         this.dataOffset = headerCapacity;
 
-        ByteBuffer buffer = ByteBuffer.allocate(headerCapacity + dataSize);
+        ByteBuffer buffer = ByteBuffer.allocate(headerCapacity + this.dataSize);
         buffer.putInt(this.id);
-        buffer.putInt(dataSize);
+        buffer.putInt(this.dataOffset);
+        buffer.putInt(this.dataSize);
+        buffer.put(this.dataOffset, data);
+        buffer.position(0);
 
         this.bytes = buffer.asReadOnlyBuffer();
     }
@@ -38,11 +41,11 @@ public class Record
     public static Record fromBytes(byte[] recordData)
     {
         ByteBuffer buffer = ByteBuffer.wrap(recordData);
-        int id = buffer.getInt(), dataSize = buffer.getInt(), offset = INT_SIZE * 2;
+        int id = buffer.getInt(), offset = buffer.getInt(), dataSize = buffer.getInt();
         byte[] data = new byte[dataSize];
         buffer.get(offset, data);
 
-        return new Record(id, data, dataSize);
+        return new Record(id, data);
     }
 
     public ByteBuffer getBytes()
@@ -53,6 +56,11 @@ public class Record
     public int getId()
     {
         return this.id;
+    }
+
+    public int getSize()
+    {
+        return this.dataSize + this.dataOffset;
     }
 
     public int getDataSize()
@@ -66,5 +74,24 @@ public class Record
         this.bytes.get(this.dataOffset, bytes);
 
         return bytes;
+    }
+
+    @Override
+    public boolean equals(Object o)
+    {
+        if (o == this)
+        {
+            return true;
+        }
+
+        else if (!(o instanceof Record))
+        {
+            return false;
+        }
+
+        Record other = (Record) o;
+
+        return this.id == other.id && this.dataSize == other.dataSize &&
+                this.dataOffset == other.dataOffset;
     }
 }
