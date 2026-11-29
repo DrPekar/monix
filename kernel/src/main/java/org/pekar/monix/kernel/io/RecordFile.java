@@ -38,8 +38,13 @@ public class RecordFile implements DataFile
     public int write(Page page)
     {
         int offset = page.getOffset();
-        this.file.write(page.bytes(), offset);
 
+        if (offset % page.getSize() != 0)
+        {
+            throw new IllegalStateException("Page is not aligned with page size");
+        }
+
+        this.file.write(page.bytes(), offset);
         return offset;
     }
 

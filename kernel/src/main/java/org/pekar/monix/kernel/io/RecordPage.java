@@ -4,6 +4,8 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Objects;
 
+// TODO: Create bitmap containing positions of used and unused slots to to speed up lookup performance
+// TODO: Maintain count of available slots left to be used in write()
 public class RecordPage extends BasePage implements Page
 {
     // Read page constructor

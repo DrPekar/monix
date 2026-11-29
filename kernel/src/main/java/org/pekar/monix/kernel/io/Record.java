@@ -28,7 +28,7 @@ public class Record
         buffer.putInt(this.dataOffset);
         buffer.putInt(this.dataSize);
         buffer.put(this.dataOffset, data);
-        buffer.position(0);
+        buffer.rewind();
 
         this.bytes = buffer.asReadOnlyBuffer();
     }
@@ -50,6 +50,7 @@ public class Record
 
     public ByteBuffer getBytes()
     {
+        this.bytes.rewind();
         return this.bytes;
     }
 
@@ -72,6 +73,7 @@ public class Record
     {
         byte[] bytes = new byte[this.dataSize];
         this.bytes.get(this.dataOffset, bytes);
+        this.bytes.rewind();
 
         return bytes;
     }

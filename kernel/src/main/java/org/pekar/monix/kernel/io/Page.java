@@ -7,6 +7,7 @@ public interface Page
 {
     int capacity();
     int available();
+    int getSize();
     int getOffset();
     int write(Record record);
     List<Record> readAll();

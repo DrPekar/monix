@@ -87,7 +87,7 @@ public abstract class BasePage
 
             for (byte b : recordData)
             {
-                if (b != 0)
+                if (b != -1)
                 {
                     isNullRecord = false;
                     break;
@@ -125,19 +125,24 @@ public abstract class BasePage
 
     public ByteBuffer bytes()
     {
+        byte[] nullRecord = new byte[this.recordSize];
         ByteBuffer buffer = ByteBuffer.allocateDirect(this.pageSize);   // All bytes are initialized to zero already
         this.header.rewind();
         buffer.put(this.header);
+        Arrays.fill(nullRecord, (byte) -1);
 
         for (int i = 0; i < this.recordCapacity; i++)
         {
             Record record = this.pageRecords.get(i);
-            //int insertionByteIndex = i * this.recordSize + HEADER_SIZE;
 
             if (record != null)
             {
                 buffer.put(record.getBytes());
-                //buffer.put(insertionByteIndex, record.getData());
+            }
+
+            else
+            {
+                buffer.put(nullRecord);
             }
         }
 
