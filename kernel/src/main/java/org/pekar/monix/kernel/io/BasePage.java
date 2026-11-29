@@ -1,5 +1,6 @@
 package org.pekar.monix.kernel.io;
 
+import java.lang.reflect.Array;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,12 +12,13 @@ public abstract class BasePage
     public enum Mode { READ_WRITE, CREATE }
 
     protected final int pageSize, offset;
-    protected int count = 0, recordSize = 0, recordCapacity;
+    protected int count = 0, recordSize = 0, recordCapacity, remainingSlots;
     protected final Mode mode;
     protected final DataFile file;
     protected List<Record> pageRecords;
     protected boolean hasSpotsLeft;
     protected final ByteBuffer header;    // Contains record size, number of records, byte capacity (including header)
+    protected boolean[] occupancy;
     protected static final int HEADER_SIZE = 12;   // Size of three ints
 
     // Read-page constructor
@@ -56,13 +58,15 @@ public abstract class BasePage
         this.mode = Mode.CREATE;
         this.pageRecords = new ArrayList<>(this.recordCapacity);
         this.header = ByteBuffer.allocateDirect(HEADER_SIZE);
+        this.remainingSlots = this.recordCapacity;
+        this.occupancy = new boolean[this.recordCapacity];
         emptyInitPage();
     }
 
     private void readInitPage(ByteBuffer pageBuffer)
     {
         int recordSize = pageBuffer.getInt(), recordCount = pageBuffer.getInt(), pageSize = pageBuffer.getInt();
-        int currentRead = pageBuffer.position();
+        int currentRead = pageBuffer.position(), index = 0;
 
         if (pageSize != this.pageSize)
         {
@@ -77,6 +81,8 @@ public abstract class BasePage
         this.header.putInt(recordCount);
         this.header.putInt(this.pageSize);
         this.hasSpotsLeft = this.count < this.recordCapacity;
+        this.occupancy = new boolean[this.recordCapacity];
+        this.remainingSlots = this.recordCapacity - this.count;
 
         while (currentRead + recordSize <= this.pageSize)
         {
@@ -100,6 +106,7 @@ public abstract class BasePage
             }
 
             this.pageRecords.add(record);
+            this.occupancy[index++] = record != null;
             currentRead += recordSize;
         }
     }
@@ -111,6 +118,7 @@ public abstract class BasePage
         this.header.putInt(this.pageSize);
         this.pageRecords.addAll(Collections.nCopies(this.recordCapacity, null));
         this.hasSpotsLeft = true;
+        Arrays.fill(this.occupancy, false);
     }
 
     public int getOffset()

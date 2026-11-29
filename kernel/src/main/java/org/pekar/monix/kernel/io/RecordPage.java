@@ -4,8 +4,6 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Objects;
 
-// TODO: Create bitmap containing positions of used and unused slots to to speed up lookup performance
-// TODO: Maintain count of available slots left to be used in write()
 public class RecordPage extends BasePage implements Page
 {
     // Read page constructor
@@ -68,7 +66,6 @@ public class RecordPage extends BasePage implements Page
             super.recordSize = record.getSize();
         }
 
-        long spotsLeft = this.pageRecords.stream().filter(Objects::isNull).count();
         int insertionIndex = -1;
 
         for (int slot = 0; slot < this.recordCapacity; slot++)
@@ -81,12 +78,13 @@ public class RecordPage extends BasePage implements Page
             }
         }
 
-        if (spotsLeft <= 1)
+        if (super.remainingSlots <= 1)
         {
             this.hasSpotsLeft = false;
         }
 
         this.count++;
+        super.remainingSlots--;
         this.header.putInt(4, this.count);
 
         return insertionIndex;
@@ -138,6 +136,7 @@ public class RecordPage extends BasePage implements Page
 
         this.pageRecords.set(index, null);
         this.count--;
+        super.remainingSlots++;
         this.hasSpotsLeft = true;
         this.header.putInt(4, this.count);
 
