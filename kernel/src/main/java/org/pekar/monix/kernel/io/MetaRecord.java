@@ -1,12 +1,13 @@
 package org.pekar.monix.kernel.io;
 
 import java.nio.ByteBuffer;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+/**
+ * Record containing the metadata of a record
+ */
 public class MetaRecord
 {
     private final int id;
@@ -145,5 +146,38 @@ public class MetaRecord
     public Map<String, String> getMeta()
     {
         return this.metadata;
+    }
+
+    public int size()
+    {
+        return this.endIndex;
+    }
+
+    public MetaRecord split(int splitSize)
+    {
+        MetaRecord newRecord = new MetaRecord(this.id);
+        boolean shouldMove = false;
+        int currentSize = 0;
+        Set<Map.Entry<String, String>> metaEntries = new HashSet<>(this.metadata.entrySet());
+
+        for (Map.Entry<String, String> metaRecord : metaEntries)
+        {
+            int recordSize = metaRecord.getKey().length() + metaRecord.getValue().length() + 6;
+
+            if (currentSize + recordSize > splitSize)
+            {
+                shouldMove = true;
+            }
+
+            if (shouldMove)
+            {
+                newRecord.addMeta(metaRecord.getKey(), metaRecord.getValue());
+                removeMeta(metaRecord.getKey());
+            }
+
+            currentSize += recordSize;
+        }
+
+        return newRecord;
     }
 }

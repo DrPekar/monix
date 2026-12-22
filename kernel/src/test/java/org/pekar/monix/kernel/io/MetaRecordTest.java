@@ -207,4 +207,33 @@ public class MetaRecordTest
         assertEquals("value2", meta.get("key2"));
         assertEquals("value3", meta.get("key3"));
     }
+
+    @Test
+    public void testSize()
+    {
+        MetaRecord record = new MetaRecord(10);
+        record.addMeta("key1", "value1");
+        record.addMeta("key2", "value2");
+        record.addMeta("key3", "value3");
+        assertEquals(52, record.size());
+    }
+
+    @Test
+    public void testSplit()
+    {
+        MetaRecord record = new MetaRecord(10);
+        record.addMeta("key1", "value1");
+        record.addMeta("key2", "value2");
+        record.addMeta("key3", "value3");
+        record.addMeta("key4", "value4");
+        record.addMeta("key5", "value5");
+        record.addMeta("key6", "value6");
+        record.addMeta("key7", "value7");
+        record.addMeta("key8", "value8");
+        record.addMeta("key9", "value9");
+
+        MetaRecord newRecord = record.split(56);
+        assertEquals(148, record.size());
+        assertEquals(100, newRecord.size());
+    }
 }
